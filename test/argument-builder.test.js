@@ -94,3 +94,17 @@ test('inspection command puts the URL after an option terminator', () => {
   assert.ok(!args.includes('--playlist-end'));
   assert.deepEqual(args.slice(-2), ['--', 'https://example.com/--weird']);
 });
+
+test('YouTube uses verified Deno and the native downloader even with aria2 enabled', () => {
+  const denoTools = { ...tools, denoPath: 'C:\\Program Files\\VideoAI\\bin\\deno.exe' };
+  for (const host of ['www.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtube-nocookie.com']) {
+    const url = `https://${host}/watch?v=abc`;
+    const args = buildDownloadArgs({ ...baseJob, url }, settings, denoTools);
+    assert.equal(valueAfter(args, '--js-runtimes'), `deno:${denoTools.denoPath}`);
+    assert.ok(!args.includes('--downloader'));
+    assert.ok(!args.includes('--downloader-args'));
+    assert.equal(valueAfter(buildInspectArgs(url, 'none', denoTools), '--js-runtimes'), `deno:${denoTools.denoPath}`);
+  }
+  const otherSite = buildDownloadArgs({ ...baseJob, url: 'https://notyoutube.com/sample.mp4' }, settings, denoTools);
+  assert.equal(valueAfter(otherSite, '--downloader'), 'http,ftp:aria2c');
+});

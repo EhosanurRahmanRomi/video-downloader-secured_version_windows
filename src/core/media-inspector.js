@@ -17,6 +17,27 @@ function safeImageUrl(value) {
   return /^https?:\/\//iu.test(url) ? url : '';
 }
 
+function formatChoices(data) {
+  const options = new Map();
+  for (const format of Array.isArray(data.formats) ? data.formats : []) {
+    if (!format || format.has_drm || !format.vcodec || format.vcodec === 'none') continue;
+    const height = Number(format.height);
+    if (!Number.isInteger(height) || height < 144 || height > 8640) continue;
+    const fps = Math.max(0, Math.min(240, Math.round(Number(format.fps) || 0)));
+    const current = options.get(height);
+    if (!current || fps >= current.fps) {
+      const size = Number(format.filesize || format.filesize_approx);
+      options.set(height, {
+        height, fps,
+        bytes: Number.isSafeInteger(size) && size > 0 ? size : 0,
+        videoOnly: !format.acodec || format.acodec === 'none',
+        exact: Boolean(format.filesize)
+      });
+    }
+  }
+  return [...options.values()].sort((a, b) => b.height - a.height).slice(0, 12);
+}
+
 function sanitizePlaylistEntry(entry, offset) {
   const indexValue = Number(entry?.playlist_index || entry?.playlist_autonumber);
   const index = Number.isSafeInteger(indexValue) && indexValue > 0 ? indexValue : offset + 1;
@@ -70,6 +91,7 @@ function inspectionFromData(data, safeUrl) {
     totalDuration,
     knownDurationCount,
     entries: isPlaylist ? entries : [],
+    formatChoices: isPlaylist ? [] : formatChoices(data),
     extractor: safeText(data.extractor_key || data.extractor, 80),
     webpageUrl: safeUrl
   };
@@ -85,7 +107,7 @@ function inspectMedia({ url, cookiesBrowser, tools, spawnImpl = spawn, timeoutMs
     let settled = false;
     let stdoutBytes = 0;
     let exceededLimit = false;
-    const child = spawnImpl(tools.ytDlpPath, buildInspectArgs(safeUrl, cookiesBrowser), {
+    const child = spawnImpl(tools.ytDlpPath, buildInspectArgs(safeUrl, cookiesBrowser, tools), {
       windowsHide: true,
       shell: false,
       env: spawnEnvironment(tools),

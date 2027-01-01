@@ -250,14 +250,34 @@ function filteredJobs() {
   return jobs;
 }
 
+const queueCards = new Map();
+
 function renderJobs() {
   const list = $('#jobs-list');
-  list.replaceChildren();
-  const jobs = filteredJobs();
-  const fragment = document.createDocumentFragment();
-  for (const job of jobs) fragment.append(createJobCard(job));
-  list.append(fragment);
+  const query = String($('#queue-search').value || '').trim().toLowerCase();
+  const jobs = filteredJobs().filter((job) => !query || [jobTitle(job), job.sourceLabel, job.url, jobFormat(job)]
+    .some((value) => value?.toLowerCase().includes(query)));
+  const present = new Set(jobs.map((job) => job.id));
+  for (const [id, entry] of queueCards) {
+    if (present.has(id)) continue;
+    entry.card.remove();
+    queueCards.delete(id);
+  }
+  jobs.forEach((job, index) => {
+    const signature = JSON.stringify(job);
+    let entry = queueCards.get(job.id);
+    if (entry?.signature !== signature) {
+      const card = createJobCard(job);
+      if (entry) entry.card.replaceWith(card);
+      entry = { signature, card };
+      queueCards.set(job.id, entry);
+    }
+    const current = list.children[index];
+    if (current !== entry.card) list.insertBefore(entry.card, current || null);
+  });
   $('#queue-empty').classList.toggle('hidden', jobs.length > 0);
+  $('#queue-empty').querySelector('h2').textContent = query ? 'No matching downloads' : 'No downloads here yet';
+  $('#queue-empty').querySelector('p').textContent = query ? 'Try a different title, format, or URL.' : 'Add a video or playlist and it will appear in this queue.';
 
   const recent = $('#recent-jobs');
   recent.replaceChildren();
@@ -280,9 +300,13 @@ function renderAll() {
 function switchView(view) {
   state.currentView = view;
   $$('.view').forEach((node) => node.classList.toggle('active', node.id === `view-${view}`));
-  $$('.nav-item').forEach((button) => button.classList.toggle('active', button.dataset.view === view));
-  $('#view-eyebrow').textContent = view === 'new' ? 'DOWNLOAD CENTER' : 'QUEUE & HISTORY';
-  $('#view-title').textContent = view === 'new' ? 'Save media. Skip the waiting.' : 'Every download, under control.';
+  $$('.nav-item').forEach((button) => {
+    const active = button.dataset.view === view;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  $('#view-title').textContent = view === 'new' ? 'New download' : 'Downloads';
 }
 
 function playlistMode() {
@@ -430,10 +454,36 @@ function initializePlaylistSelection(info, url) {
   setPlaylistError('');
 }
 
+function renderFormatChoices() {
+  const container = $('#format-choices');
+  const selector = $('#quality-select');
+  const allowed = new Set([...selector.querySelectorAll('option')].map((option) => option.getAttribute('value')));
+  const choices = (state.inspection?.formatChoices || []).filter((choice) => allowed.has(String(choice.height)));
+  const audio = $('input[name="media-kind"]:checked')?.value === 'audio';
+  container.replaceChildren();
+  container.classList.toggle('hidden', audio || choices.length === 0);
+  if (audio || choices.length === 0) return;
+
+  const caption = element('p', 'format-caption', 'Available quality limits');
+  const cards = element('div', 'format-grid');
+  for (const choice of choices) {
+    const button = element('button', 'format-option');
+    button.type = 'button';
+    button.dataset.quality = String(choice.height);
+    button.setAttribute('aria-pressed', String(selector.value === button.dataset.quality));
+    button.append(element('strong', '', `${choice.height}p${choice.fps > 30 ? ` · ${choice.fps} fps` : ''}`));
+    const size = choice.bytes ? `${choice.exact ? '' : '≈ '}${formatBytes(choice.bytes)}` : 'Size unknown';
+    button.append(element('small', '', choice.videoOnly ? `${size} video only` : size));
+    cards.append(button);
+  }
+  container.append(caption, cards, element('p', 'format-note', 'Sizes describe the listed stream. Final size depends on the selected container and audio.'));
+}
+
 function renderInspection() {
   const preview = $('#media-preview');
   const info = state.inspection;
   preview.classList.toggle('hidden', !info);
+  renderFormatChoices();
   if (!info) {
     renderPlaylistBrowser();
     return;
@@ -457,6 +507,7 @@ function setMediaKind(kind) {
   $('#quality-select').closest('div').classList.toggle('hidden', audio);
   $('#video-container-field').classList.toggle('hidden', audio);
   $('#audio-format-field').classList.toggle('hidden', !audio);
+  renderFormatChoices();
 }
 
 function setPlaylistMode(mode) {
@@ -502,6 +553,20 @@ function updateRangeOutputs() {
   $('#aria-range-field').classList.toggle('hidden', !$('#setting-use-aria').checked);
 }
 
+const speedPresets = {
+  steady: { jobs: 1, fragments: 2, aria: 2, acceleration: false },
+  balanced: { jobs: 2, fragments: 8, aria: 4, acceleration: true },
+  fast: { jobs: 3, fragments: 16, aria: 8, acceleration: true }
+};
+
+function applySpeedPreset(preset) {
+  $('#setting-max-jobs').value = preset.jobs;
+  $('#setting-fragments').value = preset.fragments;
+  $('#setting-aria-connections').value = preset.aria;
+  $('#setting-use-aria').checked = preset.acceleration;
+  updateRangeOutputs();
+}
+
 function renderComponentStatus(tools) {
   if (!tools) return;
   const badge = $('#component-badge');
@@ -513,6 +578,7 @@ function renderComponentStatus(tools) {
   const versions = tools.versions || {};
   $('#component-versions').textContent = [
     versions.ytDlp ? `yt-dlp ${versions.ytDlp}` : '',
+    versions.deno ? `Deno ${versions.deno}` : '',
     versions.ffmpeg ? `FFmpeg ${versions.ffmpeg}` : '',
     versions.aria2 ? `aria2 ${versions.aria2}` : ''
   ].filter(Boolean).join('  ·  ');
@@ -673,6 +739,15 @@ function bindEvents() {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') void analyzeUrl();
   });
   $('#clear-preview').addEventListener('click', resetInspection);
+  $('#quality-select').addEventListener('change', renderFormatChoices);
+  $('#format-choices').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-quality]');
+    if (!button) return;
+    $('#quality-select').value = button.dataset.quality;
+    for (const card of event.currentTarget.querySelectorAll('[data-quality]')) {
+      card.setAttribute('aria-pressed', String(card === button));
+    }
+  });
   $$('input[name="media-kind"]').forEach((input) => input.addEventListener('change', () => setMediaKind(input.value)));
   $$('input[name="playlist-mode"]').forEach((input) => input.addEventListener('change', () => setPlaylistMode(input.value)));
   $('#playlist-search').addEventListener('input', (event) => {
@@ -723,6 +798,7 @@ function bindEvents() {
     $$('.filter-tab').forEach((candidate) => candidate.classList.toggle('active', candidate === button));
     renderJobs();
   }));
+  $('#queue-search').addEventListener('input', renderJobs);
   $('#jobs-list').addEventListener('click', (event) => {
     const button = event.target.closest('[data-action][data-job-id]');
     if (button) void handleJobAction(button);
@@ -735,6 +811,7 @@ function bindEvents() {
   });
 
   ['setting-max-jobs', 'setting-fragments', 'setting-aria-connections'].forEach((id) => $(`#${id}`).addEventListener('input', updateRangeOutputs));
+  $$('[data-speed-preset]').forEach((button) => button.addEventListener('click', () => applySpeedPreset(speedPresets[button.dataset.speedPreset])));
   $('#setting-use-aria').addEventListener('change', updateRangeOutputs);
   $('#settings-form').addEventListener('submit', async (event) => {
     if (event.submitter?.value === 'cancel') return;

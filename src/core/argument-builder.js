@@ -22,7 +22,18 @@ function outputTemplate(job) {
     : '%(playlist_index&{} - |)s' + filename;
 }
 
+function isYouTubeUrl(url) {
+  const hostname = new URL(url).hostname.toLowerCase().replace(/\.$/u, '');
+  return ['youtube.com', 'youtu.be', 'youtube-nocookie.com']
+    .some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
+}
+
+function addJavaScriptRuntime(args, tools) {
+  if (tools.denoPath) args.push('--js-runtimes', `deno:${tools.denoPath}`);
+}
+
 function buildDownloadArgs(job, settings, tools) {
+  const youtube = isYouTubeUrl(job.url);
   const args = [
     '--ignore-config',
     '--newline',
@@ -30,7 +41,7 @@ function buildDownloadArgs(job, settings, tools) {
     '--progress',
     '--progress-delta', '0.25',
     '--progress-template', 'download:__VAI_PROGRESS__%(progress)j',
-    '--print', 'before_dl:__VAI_ITEM__{"id":%(id)j,"title":%(title)j,"playlist_index":%(playlist_index)j,"playlist_autonumber":%(playlist_autonumber)j,"playlist_count":%(playlist_count)j,"n_entries":%(n_entries)j}',
+    '--print', 'before_dl:__VAI_ITEM__%(.{id,title,playlist_index,playlist_autonumber,playlist_count,n_entries})j',
     '--print', 'after_move:__VAI_FILE__%(filepath)j',
     '--continue',
     '--part',
@@ -50,8 +61,12 @@ function buildDownloadArgs(job, settings, tools) {
   if (tools.ffmpegDirectory) {
     args.push('--ffmpeg-location', tools.ffmpegDirectory);
   }
+  addJavaScriptRuntime(args, tools);
 
-  if (settings.useAria2 && tools.aria2Available) {
+  if (youtube) {
+    // Old aria2 partial files can contain noncontiguous chunks. Resume native partials separately.
+    args.push('--paths', `temp:${path.join(job.outputDirectory, '.videoai-youtube')}`);
+  } else if (settings.useAria2 && tools.aria2Available) {
     args.push(
       '--downloader', 'http,ftp:aria2c',
       '--downloader-args', `aria2c:-x${settings.ariaConnections} -s${settings.ariaConnections} -k1M --file-allocation=none --summary-interval=1 --console-log-level=warn`
@@ -92,7 +107,7 @@ function buildDownloadArgs(job, settings, tools) {
   return args;
 }
 
-function buildInspectArgs(url, cookiesBrowser = 'none') {
+function buildInspectArgs(url, cookiesBrowser = 'none', tools = {}) {
   const args = [
     '--ignore-config',
     '--dump-single-json',
@@ -101,6 +116,7 @@ function buildInspectArgs(url, cookiesBrowser = 'none') {
     '--skip-download',
     '--no-warnings'
   ];
+  addJavaScriptRuntime(args, tools);
   if (cookiesBrowser && cookiesBrowser !== 'none') {
     args.push('--cookies-from-browser', cookiesBrowser);
   }

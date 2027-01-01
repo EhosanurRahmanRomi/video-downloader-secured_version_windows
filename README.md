@@ -1,14 +1,14 @@
 # VideoAI Downloader for Windows
 
-![VideoAI Downloader for Windows — Select. Queue. Save.](docs/images/showcase-banner.svg)
-
 A Windows desktop workspace for saving videos, extracting audio and downloading selected playlist entries through **yt-dlp**, with a persistent queue and explicit transfer controls.
 
-**2.1.0 · Windows 10/11 · x64 · MIT**
+**2.1.1 · Windows 10/11 · x64 · MIT**
 
-[Download Setup](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/download/v2.1.0/VideoAI-Downloader-2.1.0-x64-Setup.exe) · [Download portable](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/download/v2.1.0/VideoAI-Downloader-2.1.0-x64-Portable.exe) · [Release](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/tag/v2.1.0) · [macOS edition](https://github.com/EhosanurRahmanRomi/videoai-downloader_macos)
+[Download Windows Setup](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/download/v2.1.1/VideoAI-Downloader-2.1.1-x64-Setup.exe) · [Release notes](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/tag/v2.1.1) · [macOS edition](https://github.com/EhosanurRahmanRomi/videoai-downloader_macos)
 
-*The banner is an original workflow illustration, not an app screenshot or download-speed benchmark.*
+![VideoAI Downloader 2.1.1 showing the new download screen and available quality options with stream sizes](docs/images/videoai-2.1.1-quality.png)
+
+Screenshots were captured in the Windows 2.1.1 app with sample jobs. [Download queue](docs/images/videoai-2.1.1-queue.png) · [Performance settings](docs/images/videoai-2.1.1-performance.png)
 
 ## Choose the download. Control the queue.
 
@@ -28,30 +28,24 @@ Structured progress, redacted diagnostic logs, bundled-component checks and **Se
 
 | Edition | Use it when | Release link |
 |---|---|---|
-| **Setup 2.1.0** | You want the install wizard, Start Menu/desktop shortcuts and registered uninstaller | [VideoAI-Downloader-2.1.0-x64-Setup.exe](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/download/v2.1.0/VideoAI-Downloader-2.1.0-x64-Setup.exe) |
-| **Portable 2.1.0** | You want direct launch without an installation wizard | [VideoAI-Downloader-2.1.0-x64-Portable.exe](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/download/v2.1.0/VideoAI-Downloader-2.1.0-x64-Portable.exe) |
+| **Setup 2.1.1** | Install or upgrade with Start Menu and desktop shortcuts | [Windows x64 Setup](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/download/v2.1.1/VideoAI-Downloader-2.1.1-x64-Setup.exe) |
+| **Portable 2.1.0** | Launch the previous portable build | [2.1.0 portable](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/download/v2.1.0/VideoAI-Downloader-2.1.0-x64-Portable.exe) |
 
-Neither packaged edition needs a separate Python, FFmpeg, yt-dlp or aria2 installation. Portable launch does not imply settings/history stay beside the executable; the app uses its normal per-user application-data directory.
-
-The v2.1.0 release also retains an older **2.0.0 portable asset**. The links above select the two 2.1.0 files; the older asset remains available as historical material.
+Setup includes yt-dlp, Deno, FFmpeg and optional aria2 acceleration. To upgrade, close the app and run the new Setup. VideoAI keeps its settings, saved jobs and archives in per-user application data.
 
 This community release is not Authenticode-signed, so Windows may show an unknown-publisher warning. Check the repository and file identity before opening it.
 
 ### Verify downloaded bytes
 
-GitHub's current release-asset metadata reports:
+Compare the installer hash with the [published checksum](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/download/v2.1.1/SHA256SUMS.txt).
 
 ```text
-738b4c0dc315236676c29fe0fde0285f950bf847fcbed894a392212f04336bc2  VideoAI-Downloader-2.1.0-x64-Setup.exe
-00357f5046341624e74eda9072e3b9dc387a29ed9a5d7d1902272db21364c850  VideoAI-Downloader-2.1.0-x64-Portable.exe
+6085400246131a4380316741974fff7333894435a7f52236ac2371a5c1cfa28f  VideoAI-Downloader-2.1.1-x64-Setup.exe
 ```
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\VideoAI-Downloader-2.1.0-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 .\VideoAI-Downloader-2.1.0-x64-Portable.exe
+Get-FileHash -Algorithm SHA256 .\VideoAI-Downloader-2.1.1-x64-Setup.exe
 ```
-
-A digest checks file identity; it does not replace code signing or establish that every supported website works.
 
 ## Your first download
 
@@ -61,6 +55,30 @@ A digest checks file identity; it does not replace code signing or establish tha
 4. Add the job and monitor the queue. Pause, resume or retry as needed.
 
 Pause stops the process while preserving `.part` files; resume restarts with yt-dlp continuation enabled. Settings, queue/history and archives persist in per-user application data. Media and partial files use the chosen output directory. Interrupted jobs restore as paused, and completed files are not overwritten unless **Overwrite existing files** is enabled.
+
+### Quality, queue and performance
+
+After analyzing a single video, select one of the reported quality limits. VideoAI shows frame rate for higher-frame-rate streams and size when the source supplies it. A size marked **video only** excludes the audio stream. The selected quality caps the format choice, and final size can vary with audio and container. The Downloads view searches by title, format, or URL and keeps other cards in place while downloads update.
+
+In **Settings → Download acceleration**, pick a preset or adjust the sliders, then select **Save settings**.
+
+| Preset | Simultaneous videos | Segments per video | aria2 direct-file connections |
+|---|---:|---:|---:|
+| Steady | 1 | 2 | Off |
+| Balanced | 2 | 8 | 4 |
+| High concurrency | 3 | 16 | 8 |
+
+Segment concurrency applies to segmented streams, and the direct-file setting applies when aria2 handles the transfer. On a local HLS test with simulated per-segment delay, two runs at each setting averaged 8.1 seconds with 2 concurrent fragments and 5.7 seconds with 16. Live YouTube speed remains unverified.
+
+The format picker and performance controls were informed by [MeeTube Desktop](https://github.com/yashoncode/meetube-desktop) and the [MeeTube Android downloader](https://github.com/yashoncode/meetube). VideoAI uses its existing yt-dlp and FFmpeg pipeline for both.
+
+### Troubleshoot YouTube downloads
+
+The 2.1.1 Windows build includes Deno for yt-dlp's YouTube support. YouTube uses the built-in downloader, and aria2 remains available for eligible direct downloads from other sites. After upgrading, retry failed jobs from the queue. The first retry starts a fresh partial download in `.videoai-youtube` inside the output folder so yt-dlp can resume future transfers independently of old aria2 partials.
+
+For HTTP 403, check for a yt-dlp update in Settings and retry from the original video URL. If YouTube asks for sign-in verification, open the original video in YouTube and complete the prompt there if one appears.
+
+For older installations, turn off **Settings → Download acceleration → Use aria2 for direct files**, install [Deno](https://docs.deno.com/runtime/getting_started/installation/), and restart the app so it can find the runtime. Use **Update yt-dlp** in Settings if the component is out of date.
 
 ## Build from source
 
@@ -76,12 +94,12 @@ npm run dist:win
 The fetcher prepares Windows tools and their component manifest. `dist:win` runs source checks/tests, packs the x64 app, creates the NSIS Setup wizard, builds the portable wrapper and verifies output headers/sizes and the checksum list. Outputs go to `release\`:
 
 ```text
-VideoAI-Downloader-2.1.0-x64-Setup.exe
-VideoAI-Downloader-2.1.0-x64-Portable.exe
+VideoAI-Downloader-2.1.1-x64-Setup.exe
+VideoAI-Downloader-2.1.1-x64-Portable.exe
 SHA256SUMS.txt
 ```
 
-NSIS must be installed or available in the electron-builder cache. Set `MAKENSIS_PATH` if the compiler cannot be found. Scripts and dependencies remain unchanged by this showcase update.
+NSIS must be installed or available in the electron-builder cache. Set `MAKENSIS_PATH` if the compiler cannot be found.
 
 For local development after preparing the tools:
 
@@ -96,7 +114,7 @@ npm run check
 npm test
 ```
 
-The suite targets validation, playlist enumeration/selection, large-list rendering, compact ranges, arguments, concurrency, progress parsing, log redaction, duplicates, pause/resume, archive isolation, interrupted-job recovery, process outcomes and tool integrity. These are coverage areas, not a claim of a fresh installation or all-site live test in this documentation update.
+The 2.1.1 source passed all 38 automated tests. Windows smoke checks also verified an in-place upgrade, app launch and playable outputs from local native and aria2 transfers. YouTube asked for sign-in verification during an anonymous live check, so a full transfer from that link remains unverified.
 
 The optional [integration fixture](scripts/integration-smoke.js) uses generated media and a local HTTP server. Its current script expects a **Unix developer environment** with `.devtools/yt-dlp`, FFmpeg/FFprobe and configured Unix paths; it is not an out-of-box Windows test despite its presence in this shared source history.
 
@@ -108,7 +126,7 @@ flowchart LR
     Bridge --> Main[Validated main-process actions]
     Main --> Queue[Persistent download queue]
     Queue --> Runner[Argument-array process runner]
-    Runner --> Tools[yt-dlp / FFmpeg / optional aria2]
+    Runner --> Tools[yt-dlp / Deno / FFmpeg / optional aria2]
     Tools --> Files[Selected output folder]
     Tools --> Status[Progress and redacted logs]
     Status --> UI
@@ -137,8 +155,8 @@ Only save content when the copyright owner or applicable law permits it. The app
 
 ## Resources and license
 
-- [Current release and both editions](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/tag/v2.1.0)
+- [Current Windows release](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/releases/tag/v2.1.1)
 - [Report an issue](https://github.com/EhosanurRahmanRomi/video-downloader-secured_version_windows/issues)
 - [Apple Silicon macOS edition](https://github.com/EhosanurRahmanRomi/videoai-downloader_macos)
 - [MIT license](LICENSE) — Copyright © 2026 VideoAI Downloader
-- [Third-party notices](THIRD_PARTY_NOTICES.md) — yt-dlp, FFmpeg, aria2, Electron and their separate terms
+- [Third-party notices](THIRD_PARTY_NOTICES.md) — yt-dlp, Deno, FFmpeg, aria2 and Electron

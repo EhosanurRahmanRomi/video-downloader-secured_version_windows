@@ -53,6 +53,8 @@ test('streams structured progress, item, filepath, and redacted log events', asy
 
 test('pause settles as paused instead of a process failure', async () => {
   const child = childProcessDouble();
+  // The test double does not own an OS process. Exercise the in-process kill path.
+  child.pid = undefined;
   const engine = new DownloadEngine({
     job: job(), settings: settings(), tools: { ready: true, ytDlpPath: 'yt-dlp.exe' },
     spawnImpl: () => child
@@ -67,4 +69,6 @@ test('turns common yt-dlp failures into useful messages', () => {
   assert.match(classifyFailure(['ERROR: This video is private. Sign in'], 1), /browser cookie/u);
   assert.match(classifyFailure(['ERROR: This video is DRM protected'], 1), /DRM-protected/u);
   assert.match(classifyFailure(['No space left on device'], 1), /free space/u);
+  assert.match(classifyFailure(['The response status is not successful. status=403'], 22), /HTTP 403/u);
+  assert.match(classifyFailure(['A socket operation was attempted to an unreachable network.'], 1), /network or website/u);
 });

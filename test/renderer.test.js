@@ -124,6 +124,44 @@ test('renderer references existing element IDs and keeps a restrictive CSP', () 
   assert.match(csp, /object-src 'none'/u);
 });
 
+test('analyzed video quality can be selected and applies to the queued job', async () => {
+  const { window, document, calls } = createRenderer({ inspection: {
+    title: 'Video sample', isPlaylist: false,
+    formatChoices: [{ height: 720, fps: 60, bytes: 4000000, videoOnly: true, exact: false }]
+  } });
+  await nextTurn();
+  document.querySelector('#media-url').value = 'https://example.com/video';
+  document.querySelector('#analyze-button').dispatchEvent(new window.Event('click'));
+  await nextTurn();
+  const format = document.querySelector('[data-quality="720"]');
+  assert.match(format.textContent, /720p · 60 fps.*video only/u);
+  format.dispatchEvent(new window.Event('click', { bubbles: true }));
+  document.querySelector('#download-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await nextTurn();
+  assert.equal(calls.added[0].quality, '720');
+});
+
+test('queue search filters jobs and progress leaves unchanged cards in place', async () => {
+  const { window, document, calls } = createRenderer();
+  await nextTurn();
+  const stats = { total: 2, active: 1, queued: 0, completed: 1, failed: 0, combinedSpeed: 100 };
+  const format = { mediaKind: 'video', videoContainer: 'mp4', quality: '720' };
+  const jobs = [
+    { ...format, id: 'a', title: 'Finished clip', status: 'completed', progress: 100, outputFiles: [] },
+    { ...format, id: 'b', title: 'Other video', status: 'downloading', progress: 10, outputFiles: [] }
+  ];
+  calls.stateListener({ stats, jobs });
+  const finishedCard = document.querySelector('.job-card.completed');
+  calls.stateListener({ stats, jobs: [jobs[0], { ...jobs[1], progress: 20 }] });
+  assert.ok(finishedCard);
+  assert.equal(document.querySelector('.job-card.completed'), finishedCard);
+  const search = document.querySelector('#queue-search');
+  search.value = 'other';
+  search.dispatchEvent(new window.Event('input'));
+  assert.equal(document.querySelectorAll('.job-card').length, 1);
+  assert.match(document.querySelector('.job-title').textContent, /Other video/u);
+});
+
 test('renderer shows every playlist video and sends only checked items', async () => {
   const inspection = {
     title: 'Four videos', sourceLabel: 'Creator', thumbnail: '', isPlaylist: true,

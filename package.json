@@ -1,6 +1,6 @@
 {
   "name": "videoai-downloader",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Fast, reliable desktop video and playlist downloader powered by yt-dlp.",
   "main": "src/main.js",
   "author": "VideoAI Downloader",

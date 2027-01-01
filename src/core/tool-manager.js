@@ -165,13 +165,15 @@ class ToolManager {
       ready: true,
       error: '',
       ytDlpPath: activeYtDlp,
+      denoPath: required.includes('deno.exe') ? path.join(this.bundledDirectory, 'deno.exe') : '',
       ffmpegDirectory: this.bundledDirectory,
       aria2Available,
       binDirectory: this.bundledDirectory,
       versions: {
         ytDlp: this.manifest.ytDlpVersion || '',
         ffmpeg: this.manifest.ffmpegVersion || '',
-        aria2: this.manifest.aria2Version || ''
+        aria2: this.manifest.aria2Version || '',
+        ...(this.manifest.denoVersion ? { deno: this.manifest.denoVersion } : {})
       }
     };
     return this.toolPaths;
@@ -202,25 +204,30 @@ class ToolManager {
       ...process.env,
       PATH: `${tools.binDirectory}${path.delimiter}${process.env.PATH || ''}`
     };
-    const [ytDlp, ffmpeg, aria2] = await Promise.all([
+    const [ytDlp, ffmpeg, aria2, deno] = await Promise.all([
       runVersion(tools.ytDlpPath, ['--version'], { env: environment }),
       runVersion(path.join(tools.ffmpegDirectory, 'ffmpeg.exe'), ['-version'], { env: environment }),
       tools.aria2Available
         ? runVersion(path.join(tools.binDirectory, 'aria2c.exe'), ['--version'], { env: environment })
+        : Promise.resolve({ ok: false, version: '', error: 'Not bundled' }),
+      tools.denoPath
+        ? runVersion(tools.denoPath, ['--version'], { env: environment })
         : Promise.resolve({ ok: false, version: '', error: 'Not bundled' })
     ]);
 
+    const ready = ytDlp.ok && ffmpeg.ok && (!tools.denoPath || deno.ok);
     return {
-      ready: ytDlp.ok && ffmpeg.ok,
-      error: ytDlp.ok && ffmpeg.ok ? '' : 'One or more download components failed their launch check.',
+      ready,
+      error: ready ? '' : 'One or more download components failed their launch check.',
       aria2Available: aria2.ok,
       versions: {
         ytDlp: ytDlp.version,
         ffmpeg: ffmpeg.version,
-        aria2: aria2.version
+        aria2: aria2.version,
+        deno: deno.version.replace(/^deno\s+/u, '').split(/\s/u)[0]
       },
-      details: { ytDlp, ffmpeg, aria2 },
-      verified: ytDlp.ok && ffmpeg.ok
+      details: { ytDlp, ffmpeg, aria2, deno },
+      verified: ready
     };
   }
 

@@ -10,12 +10,14 @@ function classifyFailure(lines, code) {
   const text = lines.join('\n').toLowerCase();
   if (/disk full|no space left|not enough space/u.test(text)) return 'The destination drive is out of free space.';
   if (/ffmpeg.*(?:not found|not installed)|postprocessing.*error/u.test(text)) return 'FFmpeg could not process this download. Run the component check in Settings.';
+  if (/confirm you.{0,8}re not a bot/u.test(text)) return 'YouTube is asking for sign-in verification. Open the original link in YouTube and complete verification if prompted.';
   if (/private video|login required|sign in/u.test(text)) return 'This item requires an account. Choose a browser cookie source in Advanced options.';
   if (/unsupported url/u.test(text)) return 'This website or URL is not supported by the current yt-dlp version.';
   if (/drm protected|known drm/u.test(text)) return 'This media is DRM-protected and cannot be downloaded.';
   if (/http error 429|too many requests/u.test(text)) return 'The website is rate-limiting requests. Wait a while, reduce concurrency, then retry.';
+  if (/http error 403|status=403|http (?:status )?403/u.test(text)) return 'The media server refused the download (HTTP 403). Update yt-dlp in Settings and retry from the original video link.';
   if (/video unavailable|not available|removed by/u.test(text)) return 'This media is unavailable or has been removed.';
-  if (/unable to download|network is unreachable|timed out|connection/u.test(text)) return 'The download failed because of a network or website connection error. Retry when the connection is stable.';
+  if (/unable to download|network is unreachable|unreachable network|timed out|connection/u.test(text)) return 'The download failed because of a network or website connection error. Retry when the connection is stable.';
   return `Download process exited with code ${code ?? 'unknown'}. Open the log for details.`;
 }
 

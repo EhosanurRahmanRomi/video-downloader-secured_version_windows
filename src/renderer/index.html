@@ -32,14 +32,6 @@
         </button>
       </nav>
 
-      <div class="sidebar-tip">
-        <span class="tip-icon" aria-hidden="true">⚡</span>
-        <div>
-          <strong>Two-layer acceleration</strong>
-          <p>Parallel videos and parallel fragments work independently.</p>
-        </div>
-      </div>
-
       <div class="sidebar-footer">
         <button id="settings-button" class="sidebar-action" type="button">
           <span aria-hidden="true">⚙</span>
@@ -52,8 +44,7 @@
     <main class="main-content">
       <header class="topbar">
         <div>
-          <p class="eyebrow" id="view-eyebrow">DOWNLOAD CENTER</p>
-          <h1 id="view-title">Save media. Skip the waiting.</h1>
+          <h1 id="view-title">New download</h1>
         </div>
         <div class="topbar-actions">
           <div class="engine-status" id="engine-status" role="status">
@@ -98,10 +89,8 @@
           <section class="card create-card">
             <div class="card-heading">
               <div>
-                <span class="step-number">1</span>
                 <div>
                   <h2>Add a video or playlist</h2>
-                  <p>Works with sites supported by yt-dlp.</p>
                 </div>
               </div>
             </div>
@@ -132,10 +121,8 @@
 
               <div class="form-section">
                 <div class="section-heading">
-                  <span class="step-number">2</span>
                   <div>
                     <h3>Choose what to save</h3>
-                    <p>Smart defaults favor compatibility and quality.</p>
                   </div>
                 </div>
 
@@ -179,6 +166,7 @@
                     </select>
                   </div>
                 </div>
+                <div id="format-choices" class="format-choices hidden" aria-label="Available video qualities"></div>
               </div>
 
               <div class="form-section compact-section">
@@ -274,14 +262,8 @@
 
           <aside class="right-column">
             <section class="card speed-card">
-              <div class="speed-graphic" aria-hidden="true">
-                <span class="speed-ring ring-one"></span>
-                <span class="speed-ring ring-two"></span>
-                <span class="speed-bolt">ϟ</span>
-              </div>
-              <p class="eyebrow">ACCELERATION READY</p>
-              <h2>Built to use your connection</h2>
-              <p>Segmented media uses parallel fragments. Direct files can use multi-connection aria2.</p>
+              <h2>Download performance</h2>
+              <p>Parallel fragments for segmented video. Optional aria2 for eligible direct files.</p>
               <div class="speed-facts">
                 <div><span>Videos at once</span><strong id="fact-jobs">2</strong></div>
                 <div><span>Fragments / video</span><strong id="fact-fragments">8</strong></div>
@@ -317,7 +299,10 @@
               <button class="filter-tab" type="button" data-filter="completed">Completed <span id="filter-count-completed">0</span></button>
               <button class="filter-tab" type="button" data-filter="failed">Needs attention <span id="filter-count-failed">0</span></button>
             </div>
-            <button class="button ghost compact" id="clear-finished-button" type="button">Clear finished</button>
+            <div class="queue-controls">
+              <input id="queue-search" type="search" aria-label="Search downloads" placeholder="Search downloads">
+              <button class="button ghost compact" id="clear-finished-button" type="button">Clear finished</button>
+            </div>
           </div>
           <div id="jobs-list" class="jobs-list"></div>
           <div id="queue-empty" class="empty-state">
@@ -343,7 +328,11 @@
       <div class="modal-body">
         <section class="settings-section">
           <h3>Download acceleration</h3>
-          <p>More connections can improve speed, but some websites may throttle aggressive settings.</p>
+          <div class="speed-presets" aria-label="Performance presets">
+            <button class="button ghost compact" type="button" data-speed-preset="steady">Steady</button>
+            <button class="button ghost compact" type="button" data-speed-preset="balanced">Balanced</button>
+            <button class="button ghost compact" type="button" data-speed-preset="fast">High concurrency</button>
+          </div>
           <div class="range-field">
             <label for="setting-max-jobs"><span>Simultaneous videos</span><output id="setting-max-jobs-value">2</output></label>
             <input id="setting-max-jobs" type="range" min="1" max="6" step="1">
@@ -356,7 +345,7 @@
             <label for="setting-aria-connections"><span>Direct-file connections</span><output id="setting-aria-value">8</output></label>
             <input id="setting-aria-connections" type="range" min="1" max="16" step="1">
           </div>
-          <label class="check-row boxed"><input id="setting-use-aria" type="checkbox"><span><strong>Use aria2 for direct files</strong><small>Multiple connections for normal HTTP downloads</small></span></label>
+          <label class="check-row boxed"><input id="setting-use-aria" type="checkbox"><span><strong>Use aria2 for direct files</strong><small>YouTube uses yt-dlp’s built-in downloader</small></span></label>
         </section>
 
         <section class="settings-section">
